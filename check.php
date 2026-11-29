@@ -79,9 +79,50 @@ PHP;
 }
 
 $envFile = $dir . '/.env';
-if (!file_exists($envFile) && file_exists($dir . '/.env.production')) {
-    copy($dir . '/.env.production', $envFile);
-    echo '<div style="background:#1e3a8a;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px;">ℹ️ تم نسخ .env.production إلى .env تلقائياً.</div>';
+if (!file_exists($envFile)) {
+    if (file_exists($dir . '/.env.production')) {
+        copy($dir . '/.env.production', $envFile);
+    } else {
+        $envContent = <<<'ENV'
+APP_NAME="AAST Divers Academy"
+APP_ENV=production
+APP_KEY=base64:JI1dYhu0iX21b1wyMHdRs7GVgX4KsF4SBBpf0gqfBOY=
+APP_DEBUG=false
+APP_URL=https://divers-academy-aast.gamer.gd
+
+APP_LOCALE=ar
+APP_FALLBACK_LOCALE=en
+APP_FAKER_LOCALE=ar_SA
+
+APP_MAINTENANCE_DRIVER=file
+BCRYPT_ROUNDS=12
+
+LOG_CHANNEL=stack
+LOG_STACK=single
+LOG_LEVEL=error
+
+DB_CONNECTION=mysql
+DB_HOST=sql110.infinityfree.com
+DB_PORT=3306
+DB_DATABASE=if0_43558429_diving
+DB_USERNAME=if0_43558429
+DB_PASSWORD=GPmrZpsAZIBQ
+
+SESSION_DRIVER=file
+SESSION_LIFETIME=120
+SESSION_ENCRYPT=false
+SESSION_PATH=/
+SESSION_DOMAIN=null
+
+FILESYSTEM_DISK=public
+QUEUE_CONNECTION=sync
+CACHE_STORE=file
+BROADCAST_CONNECTION=log
+MAIL_MAILER=log
+ENV;
+        file_put_contents($envFile, $envContent);
+    }
+    echo '<div style="background:#166534;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px;">✅ تم إنشاء ملف .env وضبط بيانات قاعدة البيانات تلقائياً.</div>';
 }
 
 $htFile = $dir . '/.htaccess';
