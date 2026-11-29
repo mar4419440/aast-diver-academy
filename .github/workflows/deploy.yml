@@ -54,10 +54,10 @@ jobs:
       - name: ⚡ Trigger Extraction
         run: |
           echo "Attempting automated trigger..."
-          curl -s -L --max-time 15 "https://gen-code.gamer.gd/extract.php?token=AAST_DEPLOY_TOKEN_2026&i=1" || true
+          curl -s -L --max-time 15 "https://divers-academy-aast.gamer.gd/extract.php?token=AAST_DEPLOY_TOKEN_2026&i=1" || true
           echo ""
           echo "=========================================================================="
           echo "🎉 Deployment package uploaded to InfinityFree!"
           echo "If extraction was not triggered automatically, simply open this link once:"
-          echo "👉 https://gen-code.gamer.gd/extract.php?token=AAST_DEPLOY_TOKEN_2026"
+          echo "👉 https://divers-academy-aast.gamer.gd/extract.php?token=AAST_DEPLOY_TOKEN_2026"
           echo "=========================================================================="
