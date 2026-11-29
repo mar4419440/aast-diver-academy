@@ -48,7 +48,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -qq -y lftp
           echo "Connecting to $FTP_HOST and uploading..."
-          lftp -e "set net:timeout 180; set net:max-retries 5; set ftp:ssl-allow no; put -O htdocs/ deploy.zip; put -O htdocs/ extract.php; bye" -u "$FTP_USER,$FTP_PASS" "$FTP_HOST"
+          lftp -e "set net:timeout 180; set net:max-retries 5; set ftp:ssl-allow no; put -O htdocs/ deploy.zip; put -O htdocs/ extract.php; put -O htdocs/ check.php; bye" -u "$FTP_USER,$FTP_PASS" "$FTP_HOST"
           echo "✅ deploy.zip and extract.php uploaded to /htdocs/ successfully!"
 
       - name: ⚡ Trigger Extraction
