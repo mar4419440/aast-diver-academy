@@ -17,6 +17,7 @@
 /public/storage
 /storage/*.key
 /storage/pail
+deploy.zip*
 Homestead.json
 Homestead.yaml
 Thumbs.db

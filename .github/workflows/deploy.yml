@@ -1,4 +1,4 @@
-name: Deploy to InfinityFree
+name: Deploy to InfinityFree (Zip Deploy)
 
 on:
   push:
@@ -9,10 +9,10 @@ on:
 
 jobs:
   web-deploy:
-    name: 🎉 Deploy to InfinityFree
+    name: 🚀 High-Speed Zip Deploy to InfinityFree
     runs-on: ubuntu-latest
     steps:
-      - name: 🚚 Get latest code
+      - name: 🚚 Checkout Repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -23,20 +23,41 @@ jobs:
             cp .env.production .env
           fi
 
-      - name: 📂 Sync files via FTP to InfinityFree htdocs
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER || 'ftpupload.net' }}
-          username: ${{ secrets.FTP_USERNAME || 'if0_43558429' }}
-          password: ${{ secrets.FTP_PASSWORD || 'GPmrZpsAZIBQ' }}
-          port: 21
-          server-dir: htdocs/
-          exclude: |
-            **/.git*
-            **/.git*/**
-            **/node_modules/**
-            .phpunit.result.cache
-            tests/**
-            scratch/**
-            *.md
-            infinityfree_database.sql
+      - name: 📦 Build deploy.zip Package
+        run: |
+          echo "Packaging application and vendor dependencies..."
+          zip -q -r deploy.zip . \
+            -x "*.git*" \
+            -x "node_modules/*" \
+            -x ".phpunit.cache/*" \
+            -x ".phpunit.result.cache" \
+            -x "tests/*" \
+            -x "scratch/*" \
+            -x "*.md" \
+            -x "infinityfree_database.sql" \
+            -x "deploy.zip" \
+            -x "extract.php"
+          
+          ls -lh deploy.zip
+
+      - name: 📤 Upload deploy.zip and extract.php via FTP
+        env:
+          FTP_HOST: ${{ secrets.FTP_SERVER || 'ftpupload.net' }}
+          FTP_USER: ${{ secrets.FTP_USERNAME || 'if0_43558429' }}
+          FTP_PASS: ${{ secrets.FTP_PASSWORD || 'GPmrZpsAZIBQ' }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -qq -y lftp
+          echo "Connecting to $FTP_HOST and uploading..."
+          lftp -e "set net:timeout 180; set net:max-retries 5; set ftp:ssl-allow no; put -O htdocs/ deploy.zip; put -O htdocs/ extract.php; bye" -u "$FTP_USER,$FTP_PASS" "$FTP_HOST"
+          echo "✅ deploy.zip and extract.php uploaded to /htdocs/ successfully!"
+
+      - name: ⚡ Trigger Extraction
+        run: |
+          echo "Attempting automated trigger..."
+          curl -s -L --max-time 15 "https://gen-code.gamer.gd/extract.php?token=AAST_DEPLOY_TOKEN_2026&i=1" || true
+          echo ""
+          echo "=========================================================================="
+          echo "🎉 Deployment package uploaded to InfinityFree!"
+          echo "If extraction was not triggered automatically, simply open this link once:"
+          echo "👉 https://gen-code.gamer.gd/extract.php?token=AAST_DEPLOY_TOKEN_2026"
+          echo "=========================================================================="
