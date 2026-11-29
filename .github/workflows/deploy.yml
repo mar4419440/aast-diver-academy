@@ -1,0 +1,42 @@
+name: Deploy to InfinityFree
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  web-deploy:
+    name: 🎉 Deploy to InfinityFree
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🚚 Get latest code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: ⚙️ Prepare Production Environment
+        run: |
+          if [ -f .env.production ]; then
+            cp .env.production .env
+          fi
+
+      - name: 📂 Sync files via FTP to InfinityFree htdocs
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER || 'ftpupload.net' }}
+          username: ${{ secrets.FTP_USERNAME || 'if0_43558429' }}
+          password: ${{ secrets.FTP_PASSWORD || 'GPmrZpsAZIBQ' }}
+          port: 21
+          server-dir: htdocs/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            .phpunit.result.cache
+            tests/**
+            scratch/**
+            *.md
+            infinityfree_database.sql

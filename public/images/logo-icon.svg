@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" class="w-full h-full">
+    <defs>
+        <linearGradient id="gcGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#06b6d4" />
+            <stop offset="50%" stop-color="#0284c7" />
+            <stop offset="100%" stop-color="#1e3a8a" />
+        </linearGradient>
+        <linearGradient id="glowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.8" />
+            <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.2" />
+        </linearGradient>
+    </defs>
+    <!-- Background rounded squircle -->
+    <rect width="48" height="48" rx="12" fill="url(#gcGrad)" />
+    <!-- Inner subtle border glow -->
+    <rect x="1" y="1" width="46" height="46" rx="11" stroke="url(#glowGrad)" stroke-width="1.5" />
+    
+    <!-- Code Brackets & Diving Wave Dynamic Geometry -->
+    <!-- Left bracket < -->
+    <path d="M16 16L9 24L16 32" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Right bracket > -->
+    <path d="M32 16L39 24L32 32" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Code Slash / Diving Vector -->
+    <path d="M26 14L22 34" stroke="#a5f3fc" stroke-width="2.8" stroke-linecap="round" />
+    <!-- Aquatic Wave element at bottom -->
+    <path d="M11 38C15 36 19 40 24 38C29 36 33 40 37 38" stroke="#67e8f9" stroke-width="2" stroke-linecap="round" stroke-opacity="0.75" />
+</svg>

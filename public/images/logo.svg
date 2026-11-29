@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 50" fill="none" class="w-full h-full">
+    <defs>
+        <linearGradient id="gcGradFull" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#06b6d4" />
+            <stop offset="50%" stop-color="#0284c7" />
+            <stop offset="100%" stop-color="#1e3a8a" />
+        </linearGradient>
+        <linearGradient id="glowGradFull" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.9" />
+            <stop offset="100%" stop-color="#3b82f6" stop-opacity="0.3" />
+        </linearGradient>
+    </defs>
+
+    <!-- Icon Symbol (48x48 inside 50 height) -->
+    <g transform="translate(2, 1)">
+        <rect width="46" height="46" rx="12" fill="url(#gcGradFull)" />
+        <rect x="1" y="1" width="44" height="44" rx="11" stroke="url(#glowGradFull)" stroke-width="1.5" />
+        <!-- Left bracket < -->
+        <path d="M16 15L9 23L16 31" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- Right bracket > -->
+        <path d="M30 15L37 23L30 31" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+        <!-- Code Slash -->
+        <path d="M25 13L21 33" stroke="#a5f3fc" stroke-width="2.5" stroke-linecap="round" />
+        <!-- Wave -->
+        <path d="M10 37C14 35 18 39 23 37C28 35 32 39 36 37" stroke="#67e8f9" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.8" />
+    </g>
+
+    <!-- Typography: GenCode -->
+    <text x="58" y="29" font-family="'Inter', 'Tajawal', system-ui, sans-serif" font-weight="800" font-size="22" fill="#ffffff" letter-spacing="-0.5">
+        Gen<tspan fill="#38bdf8">Code</tspan>
+    </text>
+    <text x="59" y="42" font-family="'Tajawal', system-ui, sans-serif" font-weight="600" font-size="9" fill="#94a3b8" letter-spacing="1.2">
+        DIVING PLATFORM
+    </text>
+</svg>
