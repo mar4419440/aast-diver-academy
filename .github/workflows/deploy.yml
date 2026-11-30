@@ -40,16 +40,16 @@ jobs:
           
           ls -lh deploy.zip
 
-      - name: 📤 Upload deploy.zip and extract.php via FTP
+      - name: 📤 Upload patch.zip and diagnostic scripts via FTP
         env:
           FTP_HOST: ${{ secrets.FTP_SERVER || 'ftpupload.net' }}
           FTP_USER: ${{ secrets.FTP_USERNAME || 'if0_43558429' }}
           FTP_PASS: ${{ secrets.FTP_PASSWORD || 'GPmrZpsAZIBQ' }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -qq -y lftp
-          echo "Connecting to $FTP_HOST and uploading..."
-          lftp -e "set net:timeout 180; set net:max-retries 5; set ftp:ssl-allow no; put -O htdocs/ deploy.zip; put -O htdocs/ extract.php; put -O htdocs/ check.php; put -O htdocs/ repair_vendor.php; bye" -u "$FTP_USER,$FTP_PASS" "$FTP_HOST"
-          echo "✅ deploy.zip and extract.php uploaded to /htdocs/ successfully!"
+          echo "Connecting to $FTP_HOST and uploading patch package..."
+          lftp -e "set net:timeout 180; set net:max-retries 5; set ftp:ssl-allow no; put -O htdocs/ patch.zip; put -O htdocs/ check.php; put -O htdocs/ repair_vendor.php; put -O htdocs/ extract.php; bye" -u "$FTP_USER,$FTP_PASS" "$FTP_HOST"
+          echo "✅ patch.zip and diagnostics uploaded to /htdocs/ successfully!"
 
       - name: ⚡ Trigger Extraction
         run: |

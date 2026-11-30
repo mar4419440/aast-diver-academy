@@ -35,7 +35,23 @@ function recursiveMove($src, $dst) {
     @rmdir($src);
 }
 
-// 0. Auto-Extract deploy.zip if present
+// 0. Auto-Extract patch.zip if present (Essential vendor packages)
+$patchZip = $dir . '/patch.zip';
+if (file_exists($patchZip)) {
+    $zip = new ZipArchive();
+    $res = $zip->open($patchZip);
+    if ($res === true) {
+        $num = $zip->numFiles;
+        $extracted = $zip->extractTo($dir);
+        $zip->close();
+        if ($extracted) {
+            @unlink($patchZip);
+            $fixes[] = "تم استخراج ملفات patch.zip بنجاح ($num ملف)!";
+        }
+    }
+}
+
+// 0.1 Auto-Extract deploy.zip if present
 $zipCandidate = $dir . '/deploy.zip';
 $zipDiag = "deploy.zip not found in " . $dir;
 
