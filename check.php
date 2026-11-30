@@ -37,14 +37,35 @@ function recursiveMove($src, $dst) {
 
 // 0. Auto-Extract deploy.zip if present
 $zipCandidate = $dir . '/deploy.zip';
+$zipDiag = "deploy.zip not found in " . $dir;
+
 if (file_exists($zipCandidate)) {
+    $zipSize = filesize($zipCandidate);
+    $zipDiag = "Found deploy.zip (" . number_format($zipSize) . " bytes). ";
     $zip = new ZipArchive();
-    if ($zip->open($zipCandidate) === true) {
-        $zip->extractTo($dir);
+    $res = $zip->open($zipCandidate);
+    if ($res === true) {
         $num = $zip->numFiles;
+        $extracted = $zip->extractTo($dir);
         $zip->close();
-        @unlink($zipCandidate);
-        $fixes[] = "تم فك ضغط deploy.zip تلقائياً بنجاح ($num ملف)!";
+        if ($extracted) {
+            @unlink($zipCandidate);
+            $fixes[] = "تم فك ضغط deploy.zip بنجاح ($num ملف)!";
+            $zipDiag .= "Extracted $num files successfully and removed zip.";
+        } else {
+            $errors[] = "فشل extractTo() لفك الحزمة في $dir";
+            $zipDiag .= "extractTo failed.";
+        }
+    } else {
+        $errors[] = "فشل فتح deploy.zip - كود الخطأ من ZipArchive: $res";
+        $zipDiag .= "ZipArchive::open returned error code: $res";
+    }
+} else {
+    // Scan for any zip files in directory
+    $allFiles = @scandir($dir) ?: [];
+    $foundZips = array_filter($allFiles, fn($f) => str_ends_with(strtolower($f), '.zip'));
+    if (!empty($foundZips)) {
+        $zipDiag .= " Found other zips: " . implode(', ', $foundZips);
     }
 }
 
@@ -231,6 +252,8 @@ if (!empty($fixes)) {
 
 // Checks table
 echo '<table style="width:100%;border-collapse:collapse;margin:20px 0;">';
+
+echo '<tr style="border-bottom:1px solid #334155;"><td style="padding:10px 0;">حالة ملف الحزمة (deploy.zip)</td><td style="text-align:left;"><span class="badge badge-warn">' . htmlspecialchars($zipDiag) . '</span></td></tr>';
 
 echo '<tr style="border-bottom:1px solid #334155;"><td style="padding:10px 0;">إصدار PHP (8.2+)</td><td style="text-align:left;">' . (version_compare(PHP_VERSION, '8.2.0', '>=') ? '<span class="badge badge-ok">متوافق (' . PHP_VERSION . ') ✓</span>' : '<span class="badge badge-err">غير متوافق (' . PHP_VERSION . ') ✗</span>') . '</td></tr>';
 
