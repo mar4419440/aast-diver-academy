@@ -37,7 +37,7 @@ function recursiveMove($src, $dst) {
 
 // 0. Auto-Extract deploy.zip if present
 $zipCandidate = $dir . '/deploy.zip';
-if (file_exists($zipCandidate) && (!file_exists($dir . '/vendor/composer/autoload_static.php') || isset($_GET['unzip']))) {
+if (file_exists($zipCandidate)) {
     $zip = new ZipArchive();
     if ($zip->open($zipCandidate) === true) {
         $zip->extractTo($dir);
