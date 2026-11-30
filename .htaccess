@@ -1,33 +1,15 @@
 <IfModule mod_rewrite.c>
-    <IfModule mod_negotiation.c>
-        Options -MultiViews -Indexes
-    </IfModule>
-
     RewriteEngine On
 
-    # 1. Block access to sensitive files
-    <Files ~ "^\.env|\.git|composer\.(json|lock)">
-        Order allow,deny
-        Deny from all
-    </Files>
+    # 1. Protect hidden and sensitive files
+    RewriteRule (^|/)\.(?!well-known) - [F,L]
+    RewriteRule ^(composer\.(json|lock)|package\.json|phpunit\.xml) - [F,L]
 
-    # 2. Handle Authorization Header
-    RewriteCond %{HTTP:Authorization} .
-    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
-
-    # 3. Serve public assets directly if requested
-    RewriteCond %{REQUEST_URI} !^/public/
-    RewriteCond %{DOCUMENT_ROOT}/public/$1 -f [OR]
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{DOCUMENT_ROOT}/public/%{REQUEST_URI} -f
+    # 2. Redirect to public files if they exist
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
     RewriteRule ^(.*)$ public/$1 [L]
 
-    # 4. Redirect Trailing Slashes If Not A Folder...
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
-
-    # 5. Send All Requests To Front Controller
+    # 3. Route all other requests to front controller
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]

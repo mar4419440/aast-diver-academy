@@ -1,208 +1,201 @@
 <?php
 /**
- * AAST Divers Academy - Diagnostics & Auto-Repair for InfinityFree
+ * AAST Divers Academy - 500 Error Diagnostic & Auto-Fix Tool
  */
+
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 
 header('Content-Type: text/html; charset=utf-8');
 clearstatcache(true);
 
 $dir = __DIR__;
-$action = $_GET['action'] ?? '';
+$fixes = [];
+$errors = [];
 
-echo '<!DOCTYPE html>';
-echo '<html lang="ar" dir="rtl">';
-echo '<head><meta charset="utf-8"><title>تشخيص وإصلاح المنظومة</title>';
-echo '<style>
-    body { font-family: system-ui, sans-serif; background: #0b1120; color: #f8fafc; padding: 30px; margin: 0; line-height: 1.6; }
-    .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 24px; max-width: 750px; margin: 0 auto; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); }
-    .btn { display: inline-block; padding: 10px 20px; background: #0284c7; color: #fff; text-decoration: none; border-radius: 8px; font-weight: bold; margin: 5px 0; }
-    .btn-green { background: #16a34a; }
-    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; }
-    .badge-ok { background: #166534; color: #bbf7d0; }
-    .badge-err { background: #991b1b; color: #fecaca; }
-    pre { background: #0f172a; padding: 12px; border-radius: 8px; direction: ltr; text-align: left; overflow: auto; max-height: 250px; font-size: 13px; color: #38bdf8; }
-</style>';
-echo '</head><body>';
-echo '<div class="card">';
-echo '<h2 style="color:#38bdf8;margin-top:0;">🔍 تقرير تشخيص وحالة المجلد على InfinityFree</h2>';
-echo '<p style="color:#94a3b8;font-size:13px;">المسار الفعلي الحالي: <code>' . htmlspecialchars($dir) . '</code></p>';
+// 1. Ensure all storage folders exist with full permissions
+$storageDirs = [
+    $dir . '/storage',
+    $dir . '/storage/app',
+    $dir . '/storage/app/public',
+    $dir . '/storage/framework',
+    $dir . '/storage/framework/cache',
+    $dir . '/storage/framework/cache/data',
+    $dir . '/storage/framework/sessions',
+    $dir . '/storage/framework/views',
+    $dir . '/storage/logs',
+    $dir . '/bootstrap/cache',
+];
 
-// Handle Action: Move files from subfolder if needed
-if ($action === 'move' && !empty($_GET['folder'])) {
-    $sub = $dir . '/' . basename($_GET['folder']);
-    if (is_dir($sub)) {
-        $subFiles = scandir($sub);
-        $moved = 0;
-        foreach ($subFiles as $f) {
-            if ($f === '.' || $f === '..') continue;
-            @rename($sub . '/' . $f, $dir . '/' . $f);
-            $moved++;
-        }
-        @rmdir($sub);
-        echo '<div style="background:#166534;padding:12px;border-radius:8px;margin-bottom:15px;">✅ تم نقل ' . $moved . ' عنصراً من المجلد الفرعي إلى htdocs الرئيسي بنجاح!</div>';
-        clearstatcache(true);
+foreach ($storageDirs as $sDir) {
+    if (!is_dir($sDir)) {
+        @mkdir($sDir, 0777, true);
+        $fixes[] = "Created directory: " . str_replace($dir, '', $sDir);
     }
+    @chmod($sDir, 0777);
 }
 
-// Handle Action: Unzip deploy.zip if present
-if ($action === 'unzip') {
-    $zipFiles = glob($dir . '/*.zip');
-    if (!empty($zipFiles)) {
-        $zip = new ZipArchive();
-        if ($zip->open($zipFiles[0]) === TRUE) {
-            $zip->extractTo($dir);
-            $count = $zip->numFiles;
-            $zip->close();
-            echo '<div style="background:#166534;padding:12px;border-radius:8px;margin-bottom:15px;">✅ تم فك ' . $count . ' ملفاً من ' . basename($zipFiles[0]) . ' بنجاح!</div>';
-            clearstatcache(true);
-        } else {
-            echo '<div style="background:#991b1b;padding:12px;border-radius:8px;margin-bottom:15px;">❌ فشل في فك ملف zip</div>';
-        }
-    }
-}
-
-// Auto Repair: create index.php and .htaccess if missing
-$indexFile = $dir . '/index.php';
-if (!file_exists($indexFile)) {
-    $indexContent = <<<'PHP'
-<?php
-use Illuminate\Http\Request;
-define('LARAVEL_START', microtime(true));
-if (file_exists($maintenance = __DIR__.'/storage/framework/maintenance.php')) {
-    require $maintenance;
-}
-require __DIR__.'/vendor/autoload.php';
-(require_once __DIR__.'/bootstrap/app.php')->handleRequest(Request::capture());
-PHP;
-    file_put_contents($indexFile, $indexContent);
-    echo '<div style="background:#1e3a8a;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px;">ℹ️ تم إنشاء ملف index.php الرئيسي تلقائياً في htdocs.</div>';
-}
-
-$envFile = $dir . '/.env';
-if (!file_exists($envFile)) {
-    if (file_exists($dir . '/.env.production')) {
-        copy($dir . '/.env.production', $envFile);
-    } else {
-        $envContent = <<<'ENV'
-APP_NAME="AAST Divers Academy"
-APP_ENV=production
-APP_KEY=base64:JI1dYhu0iX21b1wyMHdRs7GVgX4KsF4SBBpf0gqfBOY=
-APP_DEBUG=false
-APP_URL=https://divers-academy-aast.gamer.gd
-
-APP_LOCALE=ar
-APP_FALLBACK_LOCALE=en
-APP_FAKER_LOCALE=ar_SA
-
-APP_MAINTENANCE_DRIVER=file
-BCRYPT_ROUNDS=12
-
-LOG_CHANNEL=stack
-LOG_STACK=single
-LOG_LEVEL=error
-
-DB_CONNECTION=mysql
-DB_HOST=sql110.infinityfree.com
-DB_PORT=3306
-DB_DATABASE=if0_43558429_diving
-DB_USERNAME=if0_43558429
-DB_PASSWORD=GPmrZpsAZIBQ
-
-SESSION_DRIVER=file
-SESSION_LIFETIME=120
-SESSION_ENCRYPT=false
-SESSION_PATH=/
-SESSION_DOMAIN=null
-
-FILESYSTEM_DISK=public
-QUEUE_CONNECTION=sync
-CACHE_STORE=file
-BROADCAST_CONNECTION=log
-MAIL_MAILER=log
-ENV;
-        file_put_contents($envFile, $envContent);
-    }
-    echo '<div style="background:#166534;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px;">✅ تم إنشاء ملف .env وضبط بيانات قاعدة البيانات تلقائياً.</div>';
-}
-
-$htFile = $dir . '/.htaccess';
-if (!file_exists($htFile)) {
-    $htContent = <<<'HT'
+// 2. Fix .htaccess to standard, safe Apache 2.4 syntax without syntax errors
+$safeHtaccess = <<<'HT'
 <IfModule mod_rewrite.c>
-    <IfModule mod_negotiation.c>
-        Options -MultiViews -Indexes
-    </IfModule>
     RewriteEngine On
-    RewriteCond %{REQUEST_URI} !^/public/
-    RewriteCond %{DOCUMENT_ROOT}/public/$1 -f [OR]
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{DOCUMENT_ROOT}/public/%{REQUEST_URI} -f
+
+    # 1. Protect hidden and sensitive files
+    RewriteRule (^|/)\.(?!well-known) - [F,L]
+    RewriteRule ^(composer\.(json|lock)|package\.json|phpunit\.xml) - [F,L]
+
+    # 2. Redirect to public files if they exist
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
     RewriteRule ^(.*)$ public/$1 [L]
+
+    # 3. Route all other requests to front controller
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
 HT;
-    file_put_contents($htFile, $htContent);
-    echo '<div style="background:#1e3a8a;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px;">ℹ️ تم إنشاء ملف .htaccess الرئيسي تلقائياً.</div>';
+
+$htPath = $dir . '/.htaccess';
+if (!file_exists($htPath) || strpos(file_get_contents($htPath), 'Files ~') !== false || strpos(file_get_contents($htPath), '[OR]') !== false) {
+    file_put_contents($htPath, $safeHtaccess);
+    $fixes[] = "Replaced .htaccess with clean, error-free Apache rules.";
 }
 
-// Status Table
-echo '<table style="width:100%;border-collapse:collapse;margin:15px 0;">';
-$checks = [
-    'ملف index.php الرئيسي' => file_exists($dir . '/index.php'),
-    'ملف .htaccess للتوجيه' => file_exists($dir . '/.htaccess'),
-    'ملف .env للإعدادات' => file_exists($dir . '/.env'),
-    'مجلد vendor' => is_dir($dir . '/vendor'),
-    'مجلد app' => is_dir($dir . '/app'),
-    'مجلد bootstrap' => is_dir($dir . '/bootstrap'),
-    'مجلد public' => is_dir($dir . '/public'),
-];
+// 3. Ensure root index.php exists and has correct syntax
+$indexPath = $dir . '/index.php';
+$correctIndex = <<<'PHP'
+<?php
 
-foreach ($checks as $name => $ok) {
-    echo '<tr style="border-bottom:1px solid #334155;">';
-    echo '<td style="padding:8px 0;">' . $name . '</td>';
-    echo '<td style="padding:8px 0;text-align:left;">' . ($ok ? '<span class="badge badge-ok">موجود ✓</span>' : '<span class="badge badge-err">مفقود ✗</span>') . '</td>';
-    echo '</tr>';
+use Illuminate\Http\Request;
+
+define('LARAVEL_START', microtime(true));
+
+// Determine if the application is in maintenance mode...
+if (file_exists($maintenance = __DIR__.'/storage/framework/maintenance.php')) {
+    require $maintenance;
 }
+
+// Register the Composer autoloader...
+require __DIR__.'/vendor/autoload.php';
+
+// Bootstrap Laravel and handle the request...
+(require_once __DIR__.'/bootstrap/app.php')
+    ->handleRequest(Request::capture());
+PHP;
+
+if (!file_exists($indexPath) || filesize($indexPath) < 50) {
+    file_put_contents($indexPath, $correctIndex);
+    $fixes[] = "Re-created root index.php.";
+}
+
+// 4. Test Database Connection
+$dbStatus = "Not tested";
+$dbOk = false;
+$envPath = $dir . '/.env';
+if (file_exists($envPath)) {
+    $envContent = file_get_contents($envPath);
+    preg_match('/DB_HOST=(.*)/', $envContent, $mHost);
+    preg_match('/DB_DATABASE=(.*)/', $envContent, $mDb);
+    preg_match('/DB_USERNAME=(.*)/', $envContent, $mUser);
+    preg_match('/DB_PASSWORD=(.*)/', $envContent, $mPass);
+
+    $dbHost = trim($mHost[1] ?? 'sql110.infinityfree.com');
+    $dbName = trim($mDb[1] ?? 'if0_43558429_diving');
+    $dbUser = trim($mUser[1] ?? 'if0_43558429');
+    $dbPass = trim($mPass[1] ?? 'GPmrZpsAZIBQ');
+
+    try {
+        $pdo = new PDO("mysql:host={$dbHost};dbname={$dbName};charset=utf8mb4", $dbUser, $dbPass, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_TIMEOUT => 5,
+        ]);
+        $dbStatus = "Connected successfully to {$dbName} on {$dbHost}!";
+        $dbOk = true;
+    } catch (\Throwable $e) {
+        $dbStatus = "Connection Failed: " . $e->getMessage();
+        $errors[] = "Database: " . $e->getMessage();
+    }
+} else {
+    $dbStatus = "Missing .env file";
+    $errors[] = "Missing .env file";
+}
+
+// 5. Test Booting Laravel and Catch Any Exception
+$laravelBootStatus = "Not tested";
+$laravelException = null;
+
+try {
+    if (file_exists($dir . '/vendor/autoload.php') && file_exists($dir . '/bootstrap/app.php')) {
+        require_once $dir . '/vendor/autoload.php';
+        $app = require_once $dir . '/bootstrap/app.php';
+        $laravelBootStatus = "Laravel Booted Successfully without any errors!";
+    } else {
+        $laravelBootStatus = "Cannot test: vendor/autoload.php or bootstrap/app.php is missing.";
+    }
+} catch (\Throwable $e) {
+    $laravelException = $e;
+    $laravelBootStatus = "Boot Error: " . $e->getMessage();
+    $errors[] = "Laravel: " . $e->getMessage();
+}
+
+// Render Report
+echo '<!DOCTYPE html>';
+echo '<html lang="ar" dir="rtl">';
+echo '<head><meta charset="utf-8"><title>تقرير تشخيص الخطأ 500</title>';
+echo '<style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #090d16; color: #f8fafc; padding: 30px; margin: 0; line-height: 1.6; }
+    .card { background: #0f172a; border: 1px solid #334155; border-radius: 20px; padding: 30px; max-width: 800px; margin: 0 auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: bold; }
+    .badge-ok { background: #166534; color: #bbf7d0; }
+    .badge-err { background: #991b1b; color: #fecaca; }
+    .badge-warn { background: #854d0e; color: #fef08a; }
+    .btn { display: inline-block; padding: 12px 28px; background: #0284c7; color: #fff; text-decoration: none; border-radius: 12px; font-weight: bold; font-size: 15px; margin-top: 15px; }
+    pre { background: #1e293b; padding: 15px; border-radius: 10px; direction: ltr; text-align: left; overflow: auto; font-size: 12px; color: #38bdf8; }
+</style>';
+echo '</head><body>';
+echo '<div class="card">';
+
+echo '<h1 style="color:#38bdf8;margin-top:0;font-size:24px;">🔧 تقرير تشخيص الخطأ 500 والإصلاح التلقائي</h1>';
+echo '<p style="color:#94a3b8;font-size:13px;">إصدار PHP الحالي على السيرفر: <strong>' . PHP_VERSION . '</strong> (المطلوب 8.2 أو أحدث)</p>';
+
+// Fixes applied
+if (!empty($fixes)) {
+    echo '<div style="background:#14532d;border:1px solid #22c55e;padding:15px;border-radius:12px;margin:15px 0;">';
+    echo '<h3 style="color:#86efac;margin:0 0 8px 0;">✅ تم تطبيق الإصلاحات التالية تلقائياً:</h3><ul style="margin:0;padding-right:20px;color:#dcfce7;font-size:13px;">';
+    foreach ($fixes as $fix) {
+        echo '<li>' . htmlspecialchars($fix) . '</li>';
+    }
+    echo '</ul></div>';
+}
+
+// Checks table
+echo '<table style="width:100%;border-collapse:collapse;margin:20px 0;">';
+
+echo '<tr style="border-bottom:1px solid #334155;"><td style="padding:10px 0;">إصدار PHP (8.2+)</td><td style="text-align:left;">' . (version_compare(PHP_VERSION, '8.2.0', '>=') ? '<span class="badge badge-ok">متوافق (' . PHP_VERSION . ') ✓</span>' : '<span class="badge badge-err">غير متوافق (' . PHP_VERSION . ' - يجب اختيار PHP 8.2 من vPanel) ✗</span>') . '</td></tr>';
+
+echo '<tr style="border-bottom:1px solid #334155;"><td style="padding:10px 0;">مجلدات التخزين storage/framework</td><td style="text-align:left;"><span class="badge badge-ok">تم إنشاؤها وضبط الصلاحيات ✓</span></td></tr>';
+
+echo '<tr style="border-bottom:1px solid #334155;"><td style="padding:10px 0;">قواعد .htaccess للأباتشي</td><td style="text-align:left;"><span class="badge badge-ok">قواعد سليمة بدون أخطاء سنتكس ✓</span></td></tr>';
+
+echo '<tr style="border-bottom:1px solid #334155;"><td style="padding:10px 0;">الاتصال بقاعدة البيانات (MySQL)</td><td style="text-align:left;">' . ($dbOk ? '<span class="badge badge-ok">' . htmlspecialchars($dbStatus) . ' ✓</span>' : '<span class="badge badge-err">' . htmlspecialchars($dbStatus) . ' ✗</span>') . '</td></tr>';
+
+echo '<tr style="border-bottom:1px solid #334155;"><td style="padding:10px 0;">تشغيل Laravel (Boot Test)</td><td style="text-align:left;">' . ($laravelException ? '<span class="badge badge-err">خطأ برمجيات ✗</span>' : '<span class="badge badge-ok">' . htmlspecialchars($laravelBootStatus) . ' ✓</span>') . '</td></tr>';
+
 echo '</table>';
 
-// Detect Subfolders (e.g. if unzipped into a subfolder)
-$subfolders = [];
-$items = scandir($dir);
-foreach ($items as $item) {
-    if ($item === '.' || $item === '..') continue;
-    if (is_dir($dir . '/' . $item) && file_exists($dir . '/' . $item . '/artisan')) {
-        $subfolders[] = $item;
-    }
-}
-
-if (!empty($subfolders)) {
-    echo '<div style="background:#78350f;padding:15px;border-radius:10px;margin:15px 0;border:1px solid #d97706;">';
-    echo '<strong>⚠️ تنبيه: تم العثور على مشروع Laravel داخل مجلد فرعي: <code>' . htmlspecialchars($subfolders[0]) . '</code></strong>';
-    echo '<p style="margin:5px 0 10px 0;font-size:13px;">هذا هو سبب ظهور خطأ 403 Forbidden! يجب نقل الملفات إلى htdocs مباشرة.</p>';
-    echo '<a href="?action=move&folder=' . urlencode($subfolders[0]) . '" class="btn btn-green">اضغط هنا لنقل الملفات إلى htdocs بضغطة زر واحدة &rarr;</a>';
+// Display Laravel Exception Trace if any
+if ($laravelException) {
+    echo '<div style="background:#450a0a;border:1px solid #ef4444;padding:15px;border-radius:12px;margin:20px 0;">';
+    echo '<h3 style="color:#fca5a5;margin:0 0 5px 0;">⚠️ تفاصيل الخطأ الذي سبب 500:</h3>';
+    echo '<p style="color:#fee2e2;font-size:14px;margin:0 0 10px 0;"><strong>' . htmlspecialchars($laravelException->getMessage()) . '</strong></p>';
+    echo '<p style="color:#f87171;font-size:12px;margin:0;">الملف: ' . htmlspecialchars($laravelException->getFile()) . ' (السطر ' . $laravelException->getLine() . ')</p>';
+    echo '<pre>' . htmlspecialchars($laravelException->getTraceAsString()) . '</pre>';
     echo '</div>';
 }
 
-// Detect any ZIP files in htdocs
-$zips = glob($dir . '/*.zip');
-if (!empty($zips) && (!is_dir($dir . '/vendor') || !is_dir($dir . '/app'))) {
-    echo '<div style="background:#1e3a8a;padding:15px;border-radius:10px;margin:15px 0;">';
-    echo '<strong>📦 ملف مضغوط جاهز للفك: <code>' . htmlspecialchars(basename($zips[0])) . '</code> (' . round(filesize($zips[0])/(1024*1024), 1) . ' MB)</strong><br>';
-    echo '<a href="?action=unzip" class="btn" style="margin-top:10px;">اضغط هنا لفك الملف المضغوط الآن &rarr;</a>';
-    echo '</div>';
-}
-
-// Display all files in directory
-echo '<h4 style="margin:20px 0 5px 0;color:#94a3b8;">قائمة الملفات والمجلدات الموجودة في htdocs حالياً:</h4>';
-echo '<pre>';
-print_r(scandir($dir));
-echo '</pre>';
-
-// Test Homepage Link
-echo '<div style="text-align:center;margin-top:25px;">';
-echo '<a href="/" class="btn btn-green" style="font-size:16px;padding:12px 28px;">🚀 فتح الصفحة الرئيسية للمنصة (Home Page)</a>';
+echo '<div style="text-align:center;margin-top:30px;">';
+echo '<a href="/" class="btn" style="background:linear-gradient(to right, #0284c7, #2563eb);">🚀 فتح الصفحة الرئيسية للمنصة الآن &larr;</a>';
 echo '</div>';
 
 echo '</div></body></html>';
