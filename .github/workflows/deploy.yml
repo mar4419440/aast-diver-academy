@@ -23,33 +23,25 @@ jobs:
             cp .env.production .env
           fi
 
-      - name: 📦 Build deploy.zip Package
+      - name: 📦 Build Application & Patch Packages
         run: |
-          echo "Packaging application and vendor dependencies..."
-          zip -q -r deploy.zip . \
-            -x "*.git*" \
-            -x "node_modules/*" \
-            -x ".phpunit.cache/*" \
-            -x ".phpunit.result.cache" \
-            -x "tests/*" \
-            -x "scratch/*" \
-            -x "*.md" \
-            -x "infinityfree_database.sql" \
-            -x "deploy.zip" \
-            -x "extract.php"
-          
-          ls -lh deploy.zip
+          echo "Packaging application code, views, and translations..."
+          zip -q -r app_update.zip app config database lang resources routes
+          ls -lh app_update.zip
+          if [ -f patch.zip ]; then
+            ls -lh patch.zip
+          fi
 
-      - name: 📤 Upload patch.zip and diagnostic scripts via FTP
+      - name: 📤 Upload app_update.zip, patch.zip and diagnostics via FTP
         env:
           FTP_HOST: ${{ secrets.FTP_SERVER || 'ftpupload.net' }}
           FTP_USER: ${{ secrets.FTP_USERNAME || 'if0_43558429' }}
           FTP_PASS: ${{ secrets.FTP_PASSWORD || 'GPmrZpsAZIBQ' }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -qq -y lftp
-          echo "Connecting to $FTP_HOST and uploading patch package..."
-          lftp -e "set net:timeout 180; set net:max-retries 5; set ftp:ssl-allow no; put -O htdocs/ patch.zip; put -O htdocs/ check.php; put -O htdocs/ repair_vendor.php; put -O htdocs/ extract.php; bye" -u "$FTP_USER,$FTP_PASS" "$FTP_HOST"
-          echo "✅ patch.zip and diagnostics uploaded to /htdocs/ successfully!"
+          echo "Connecting to $FTP_HOST and uploading..."
+          lftp -e "set net:timeout 180; set net:max-retries 5; set ftp:ssl-allow no; put -O htdocs/ app_update.zip; put -O htdocs/ check.php; mput -O htdocs/ -E patch.zip; bye" -u "$FTP_USER,$FTP_PASS" "$FTP_HOST"
+          echo "✅ app_update.zip and diagnostics uploaded to /htdocs/ successfully!"
 
       - name: ⚡ Trigger Extraction
         run: |

@@ -35,6 +35,18 @@ function recursiveMove($src, $dst) {
     @rmdir($src);
 }
 
+// Auto-Extract app_update.zip if present (Views, Lang, Routes, App code)
+$appZip = $dir . '/app_update.zip';
+if (file_exists($appZip)) {
+    $zip = new ZipArchive();
+    if ($zip->open($appZip) === true) {
+        $zip->extractTo($dir);
+        $zip->close();
+        @unlink($appZip);
+        $fixes[] = "تم تحديث ملفات التطبيق والترجمة (app_update.zip) بنجاح!";
+    }
+}
+
 // 0. Auto-Extract patch.zip if present (Essential vendor packages)
 $patchZip = $dir . '/patch.zip';
 if (file_exists($patchZip)) {
