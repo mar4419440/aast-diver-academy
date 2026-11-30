@@ -14,6 +14,49 @@ $dir = __DIR__;
 $fixes = [];
 $errors = [];
 
+// Helper function to recursively copy and remove
+function recursiveMove($src, $dst) {
+    if (!is_dir($src)) return;
+    $handle = opendir($src);
+    @mkdir($dst, 0777, true);
+    while (false !== ($file = readdir($handle))) {
+        if ($file != '.' && $file != '..') {
+            $from = $src . '/' . $file;
+            $to = $dst . '/' . $file;
+            if (is_dir($from)) {
+                recursiveMove($from, $to);
+            } else {
+                @copy($from, $to);
+                @unlink($from);
+            }
+        }
+    }
+    closedir($handle);
+    @rmdir($src);
+}
+
+// 0. Auto-Extract deploy.zip if present
+$zipCandidate = $dir . '/deploy.zip';
+if (file_exists($zipCandidate) && (!file_exists($dir . '/vendor/composer/autoload_static.php') || isset($_GET['unzip']))) {
+    $zip = new ZipArchive();
+    if ($zip->open($zipCandidate) === true) {
+        $zip->extractTo($dir);
+        $num = $zip->numFiles;
+        $zip->close();
+        @unlink($zipCandidate);
+        $fixes[] = "تم فك ضغط deploy.zip تلقائياً بنجاح ($num ملف)!";
+    }
+}
+
+// 0.1 Check if files were extracted into subfolder
+$subfolders = ['AAST DIver Program', 'aast-diver-academy', 'AAST_DIver_Program'];
+foreach ($subfolders as $sub) {
+    if (is_dir($dir . '/' . $sub)) {
+        recursiveMove($dir . '/' . $sub, $dir);
+        $fixes[] = "تم نقل الملفات من المجلد الفرعي $sub إلى htdocs مباشرة.";
+    }
+}
+
 // 1. Ensure all storage folders exist with full permissions
 $storageDirs = [
     $dir . '/storage',
@@ -89,12 +132,21 @@ if (!file_exists($indexPath) || filesize($indexPath) < 50) {
     $fixes[] = "Re-created root index.php.";
 }
 
-// 4. Test Database Connection
+// 4. Fix and Test Database Connection
 $dbStatus = "Not tested";
 $dbOk = false;
 $envPath = $dir . '/.env';
+
 if (file_exists($envPath)) {
     $envContent = file_get_contents($envPath);
+    
+    // Auto-fix DB_USERNAME if missing digit 9
+    if (strpos($envContent, 'DB_USERNAME=if0_4355842') !== false && strpos($envContent, 'DB_USERNAME=if0_43558429') === false) {
+        $envContent = str_replace('DB_USERNAME=if0_4355842', 'DB_USERNAME=if0_43558429', $envContent);
+        file_put_contents($envPath, $envContent);
+        $fixes[] = "تم تصحيح اسم مستخدم قاعدة البيانات في .env إلى if0_43558429 تلقائياً.";
+    }
+
     preg_match('/DB_HOST=(.*)/', $envContent, $mHost);
     preg_match('/DB_DATABASE=(.*)/', $envContent, $mDb);
     preg_match('/DB_USERNAME=(.*)/', $envContent, $mUser);
@@ -156,7 +208,7 @@ echo '<style>
 echo '</head><body>';
 echo '<div class="card">';
 
-echo '<h1 style="color:#38bdf8;margin-top:0;font-size:24px;">🔧 تقرير تشخيص الخطأ 500 والإصلاح التلقائي</h1>';
+echo '<h1 style="color:#38bdf8;margin-top:0;font-size:24px;">🔧 تقرير تشخيص وحالة المنظومة على InfinityFree</h1>';
 echo '<p style="color:#94a3b8;font-size:13px;">إصدار PHP الحالي على السيرفر: <strong>' . PHP_VERSION . '</strong> (المطلوب 8.2 أو أحدث)</p>';
 
 // Fixes applied
@@ -172,7 +224,7 @@ if (!empty($fixes)) {
 // Checks table
 echo '<table style="width:100%;border-collapse:collapse;margin:20px 0;">';
 
-echo '<tr style="border-bottom:1px solid #334155;"><td style="padding:10px 0;">إصدار PHP (8.2+)</td><td style="text-align:left;">' . (version_compare(PHP_VERSION, '8.2.0', '>=') ? '<span class="badge badge-ok">متوافق (' . PHP_VERSION . ') ✓</span>' : '<span class="badge badge-err">غير متوافق (' . PHP_VERSION . ' - يجب اختيار PHP 8.2 من vPanel) ✗</span>') . '</td></tr>';
+echo '<tr style="border-bottom:1px solid #334155;"><td style="padding:10px 0;">إصدار PHP (8.2+)</td><td style="text-align:left;">' . (version_compare(PHP_VERSION, '8.2.0', '>=') ? '<span class="badge badge-ok">متوافق (' . PHP_VERSION . ') ✓</span>' : '<span class="badge badge-err">غير متوافق (' . PHP_VERSION . ') ✗</span>') . '</td></tr>';
 
 echo '<tr style="border-bottom:1px solid #334155;"><td style="padding:10px 0;">مجلدات التخزين storage/framework</td><td style="text-align:left;"><span class="badge badge-ok">تم إنشاؤها وضبط الصلاحيات ✓</span></td></tr>';
 
@@ -194,8 +246,11 @@ if ($laravelException) {
     echo '</div>';
 }
 
-echo '<div style="text-align:center;margin-top:30px;">';
+echo '<div style="text-align:center;margin-top:30px;display:flex;gap:12px;justify-content:center;">';
 echo '<a href="/" class="btn" style="background:linear-gradient(to right, #0284c7, #2563eb);">🚀 فتح الصفحة الرئيسية للمنصة الآن &larr;</a>';
+if (file_exists($dir . '/deploy.zip')) {
+    echo '<a href="/check.php?unzip=1" class="btn" style="background:#16a34a;">📦 فك ملف deploy.zip يدوياً</a>';
+}
 echo '</div>';
 
 echo '</div></body></html>';
