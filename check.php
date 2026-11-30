@@ -48,6 +48,14 @@ if (file_exists($zipCandidate) && (!file_exists($dir . '/vendor/composer/autoloa
     }
 }
 
+// 0.05 Auto-Repair missing autoload_static.php
+if (!file_exists($dir . '/vendor/composer/autoload_static.php') && file_exists($dir . '/repair_vendor.php')) {
+    ob_start();
+    include_once $dir . '/repair_vendor.php';
+    ob_end_clean();
+    $fixes[] = "تم استرجاع ملف vendor/composer/autoload_static.php تلقائياً عبر repair_vendor.php!";
+}
+
 // 0.1 Check if files were extracted into subfolder
 $subfolders = ['AAST DIver Program', 'aast-diver-academy', 'AAST_DIver_Program'];
 foreach ($subfolders as $sub) {
